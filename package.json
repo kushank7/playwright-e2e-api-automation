@@ -1,0 +1,44 @@
+{
+  "name": "playwright-ecommerce-qa-suite",
+  "version": "1.0.0",
+  "description": "End-to-End SaaS / E-Commerce QA Automation Suite using Playwright, TypeScript, Page Object Model, HTML Reporting, and GitHub Actions CI/CD",
+  "private": true,
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "test": "playwright test",
+    "test:api": "playwright test --project=api",
+    "test:smoke": "playwright test --grep @smoke",
+    "test:regression": "playwright test --grep @regression",
+    "test:auth": "playwright test tests/auth.spec.ts",
+    "test:checkout": "playwright test tests/checkout.spec.ts",
+    "test:chromium": "playwright test --project=chromium",
+    "test:firefox": "playwright test --project=firefox",
+    "test:webkit": "playwright test --project=webkit",
+    "test:mobile": "playwright test --project=mobile-chrome",
+    "test:headed": "playwright test --headed --project=chromium",
+    "test:ui": "playwright test --ui",
+    "test:debug": "playwright test --debug --project=chromium",
+    "report": "playwright show-report",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "clean": "node -e \"const fs=require('fs'); for (const d of ['playwright-report','test-results','blob-report','all-blob-reports']) fs.rmSync(d,{recursive:true,force:true});\""
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^22.13.0",
+    "dotenv": "^16.4.7",
+    "eslint": "^10.17.0",
+    "eslint-config-prettier": "^10.2.0",
+    "eslint-plugin-playwright": "^2.12.3",
+    "prettier": "^3.10.3",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.77.0",
+    "zod": "^4.6.7"
+  }
+}

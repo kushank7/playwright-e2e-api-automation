@@ -1,0 +1,200 @@
+name: Playwright E2E & API QA Suite
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:
+    inputs:
+      test_grep:
+        description: 'Optional tag filter (e.g. @smoke, @regression, @api)'
+        required: false
+        default: ''
+  schedule:
+    # Daily smoke & API health verification at 06:00 UTC
+    - cron: '0 6 * * *'
+
+concurrency:
+  group: playwright-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  static-checks:
+    name: Typecheck, Lint & Format
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: TypeScript type check
+        run: npm run typecheck
+
+      - name: ESLint check
+        run: npm run lint
+
+      - name: Prettier format check
+        run: npm run format:check
+
+  tests:
+    name: Tests (${{ matrix.project }})
+    needs: static-checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [chromium, firefox, webkit, mobile-chrome, api]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Get Playwright version
+        id: pw-version
+        if: matrix.project != 'api'
+        shell: bash
+        run: |
+          PW_VER=$(node -p "require('./package-lock.json').packages['node_modules/@playwright/test'].version")
+          echo "version=${PW_VER}" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Playwright browsers
+        if: matrix.project != 'api'
+        id: pw-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ matrix.project }}-${{ steps.pw-version.outputs.version }}
+
+      - name: Install Playwright browser (${{ matrix.project }})
+        if: matrix.project != 'api'
+        shell: bash
+        env:
+          BROWSER_PROJECT: ${{ matrix.project }}
+          CACHE_HIT: ${{ steps.pw-cache.outputs.cache-hit }}
+        run: |
+          BROWSER="$BROWSER_PROJECT"
+          if [ "$BROWSER" = "mobile-chrome" ]; then
+            BROWSER="chromium"
+          fi
+          if [ "$CACHE_HIT" != "true" ]; then
+            npx playwright install --with-deps "$BROWSER"
+          else
+            npx playwright install-deps "$BROWSER"
+          fi
+
+      - name: Run Playwright tests
+        shell: bash
+        env:
+          CI: 'true'
+          BASE_URL: ${{ vars.BASE_URL || 'https://www.saucedemo.com' }}
+          API_BASE_URL: ${{ vars.API_BASE_URL || 'https://dummyjson.com' }}
+          TEST_PROJECT: ${{ matrix.project }}
+          TEST_GREP: ${{ inputs.test_grep }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          ARGS=("--project=${TEST_PROJECT}")
+          if [ -n "$TEST_GREP" ]; then
+            ARGS+=("--grep" "$TEST_GREP")
+          elif [ "$EVENT_NAME" = "schedule" ]; then
+            ARGS+=("--grep" "@smoke")
+          fi
+          npx playwright test "${ARGS[@]}"
+
+      - name: Upload blob report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: blob-report-${{ matrix.project }}
+          path: blob-report/
+          retention-days: 7
+          if-no-files-found: warn
+
+      - name: Upload failure traces and media
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results-${{ matrix.project }}
+          path: test-results/
+          retention-days: 14
+          if-no-files-found: warn
+
+      - name: Publish job summary
+        if: ${{ !cancelled() && hashFiles('test-results/results.json') != '' }}
+        env:
+          PROJECT_NAME: ${{ matrix.project }}
+        run: |
+          node -e "
+            const fs = require('fs');
+            const report = JSON.parse(fs.readFileSync('test-results/results.json', 'utf8'));
+            const stats = report.stats || {};
+            const lines = [
+              '### Playwright Results — ' + process.env.PROJECT_NAME,
+              '| Metric | Count |',
+              '| --- | ---: |',
+              '| Passed | ' + (stats.expected ?? 0) + ' |',
+              '| Failed | ' + (stats.unexpected ?? 0) + ' |',
+              '| Flaky | ' + (stats.flaky ?? 0) + ' |',
+              '| Skipped | ' + (stats.skipped ?? 0) + ' |',
+              '| Duration (s) | ' + (((stats.duration ?? 0) / 1000).toFixed(2)) + ' |'
+            ];
+            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join('\n') + '\n');
+          "
+
+  merge-reports:
+    name: Merge HTML Report
+    if: ${{ !cancelled() }}
+    needs: tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Download all blob reports
+        uses: actions/download-artifact@v4
+        with:
+          path: all-blob-reports
+          pattern: blob-report-*
+          merge-multiple: true
+
+      - name: Merge into unified HTML report
+        run: npx playwright merge-reports --reporter=html ./all-blob-reports
+
+      - name: Upload unified Playwright HTML Report
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-html-report
+          path: playwright-report/
+          retention-days: 30
