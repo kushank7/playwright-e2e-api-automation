@@ -1,8 +1,8 @@
 # Playwright + TypeScript E2E & API QA Suite
 
-<!-- Replace <OWNER>/<REPO> with your GitHub repository slug after pushing -->
+<!-- Replace kushank7/playwright-e2e-api-automation with your GitHub repository slug after pushing -->
 
-[![Playwright E2E & API QA Suite](https://github.com/<OWNER>/<REPO>/actions/workflows/playwright.yml/badge.svg)](https://github.com/<OWNER>/<REPO>/actions/workflows/playwright.yml)
+[![Playwright E2E & API QA Suite](https://github.com/kushank7/playwright-e2e-api-automation/actions/workflows/playwright.yml/badge.svg)](https://github.com/kushank7/playwright-e2e-api-automation/actions/workflows/playwright.yml)
 ![Playwright](https://img.shields.io/badge/Playwright-TypeScript-2EAD33?logo=playwright&logoColor=white)
 ![Architecture](https://img.shields.io/badge/Pattern-Page%20Object%20Model-0A66C2)
 ![API Testing](https://img.shields.io/badge/API-APIRequestContext%20%2B%20Zod-8B5CF6)
@@ -147,8 +147,8 @@ cp .env.example .env
 
 1. Create a GitHub repository and push your `main` branch:
    ```bash
-   git remote add origin https://github.com/<OWNER>/<REPO>.git
+   git remote add origin https://github.com/kushank7/playwright-e2e-api-automation.git
    git push -u origin main
    ```
-2. Replace `<OWNER>/<REPO>` in the badge URL at the top of this `README.md` with your repository slug.
+2. Replace `kushank7/playwright-e2e-api-automation` in the badge URL at the top of this `README.md` with your repository slug.
 3. GitHub Actions will automatically run static checks, execute all 5 projects in parallel, and publish a unified downloadable **`playwright-html-report`** artifact.
