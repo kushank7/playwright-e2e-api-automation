@@ -22,11 +22,11 @@ Production-ready **End-to-End SaaS / E-Commerce QA Automation Suite** built with
 
 ```mermaid
 flowchart LR
-    UI["UI Specs (tests/*.spec.ts)"] --> Fixtures["Custom Fixtures (src/fixtures/)"]
+    UI["UI Specs (tests)"] --> Fixtures["Custom Fixtures (src/fixtures/)"]
     Fixtures --> Pages["Page Objects (src/pages/)"]
     Pages --> Components["Components (Header / Sidebar)"]
     Pages --> Base["BasePage"]
-    API["API Specs (tests/api/*.spec.ts)"] --> Client["ProductApiClient (APIRequestContext)"]
+    API["API Specs (tests/api)"] --> Client["ProductApiClient (APIRequestContext)"]
     Client --> Schemas["Zod Schemas (src/api/schemas.ts)"]
     UI --> Reports["HTML / Blob / JSON Reports + Traces"]
     API --> Reports
