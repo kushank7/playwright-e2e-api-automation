@@ -16,6 +16,8 @@ Production-ready **End-to-End SaaS / E-Commerce QA Automation Suite** built with
 - **Rich Diagnostics & Reporting** with built-in HTML report, JSON report, `test.step()` breakdowns, trace (`on-first-retry`), screenshots (`only-on-failure`), and videos (`retain-on-failure`)
 - **Hardened GitHub Actions CI/CD** with static checks (`typecheck`, `lint`, `format:check`), Playwright browser caching, `env:`-safe inputs, per-project matrix runs, blob report merging into a single unified HTML report artifact, step summary tables, and scheduled daily smoke runs
 
+https://github.com/user-attachments/assets/862ae088-dcbe-44e7-964a-6dcdf3c3a254
+
 ---
 
 ## Architecture
